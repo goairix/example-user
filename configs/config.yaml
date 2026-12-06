@@ -22,8 +22,8 @@ server:
 
   grpc:
     enabled: true
-    host: 0.0.0.0
-    port: 3000
+    host: 127.0.0.1
+    port: 19091
 
 
   event:
@@ -35,10 +35,9 @@ server:
 
 etcd:
   grpc:
-    # 默认随 gRPC listener 启用发布。设为 false 可仅监听。
-    # enabled: false
+    enabled: true
     addr: 127.0.0.1:2379
-    key_prefix: "/app/"
+    key_prefix: "/examples/grpc/"
 
 
 monitor:
@@ -66,7 +65,7 @@ monitor:
 message_queue:
   enabled: true
   driver: amqp
-  prefix: "example-user"
+  prefix: "goairix.example"
   amqp:
     host: localhost
     port: 5672

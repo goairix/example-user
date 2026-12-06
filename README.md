@@ -6,15 +6,17 @@
 
 在项目根目录使用 Go 1.26.11。`goairix new` 已生成 Wire 装配代码和 Protobuf 绑定。检出完整项目后，可以直接用 Go 命令运行，也可以使用 Makefile 初始化开发环境。
 
-首次只想在本机运行 Hello 时，在 [configs/config.yaml](configs/config.yaml) 中调整以下设置，即可使用本地资源。
-
-- 将 `message_queue.driver` 设为 `memory`，保留 `message_queue.enabled` 与 `server.event.enabled`，在本进程收发消息。
-- 将 `etcd.grpc.enabled` 设为 `false`，本地 gRPC 可直接调用。
+联调需要本机 etcd（`127.0.0.1:2379`）和 RabbitMQ（`127.0.0.1:5672`）。默认读取 [configs/config.yaml](configs/config.yaml)，向 `/examples/grpc/` 注册 `example-user.HelloService`。在两个终端分别运行一个实例：
 
 ```sh
-export GOWORK=off
-go run .
+GOWORK=off INSTANCE_ID=user-a SERVER_GRPC_PORT=19091 go run .
+# 另一个终端
+GOWORK=off INSTANCE_ID=user-b SERVER_GRPC_PORT=19092 go run .
 ```
+
+两个实例订阅同一 RabbitMQ vhost 下的 `goairix.example.topic` exchange，使用同一订阅名 `example-user`。order 在 gRPC 调用成功后发布 `hello.greeted.v1`。任一在线消费者都可以处理事件，日志中的 `served_by` 标识完成 RPC 的实例。完整网关请求、固定地址调用和自动验收命令见 [example-order](https://github.com/goairix/example-order#本地联调)。
+
+单独调试 gRPC 时，可执行 `GOWORK=off GRPC_ETCD_ENABLED=false MQ_ENABLED=false SERVER_EVENT_ENABLED=false go run .`。
 
 服务会持续运行，按 Ctrl+C 退出。默认读取工作目录下的 `configs/config.yaml`，也可用 `go run . -config /path/to/config.yaml` 指定文件。需要覆盖单项配置时，将 [.env.example](.env.example) 复制为 `.env` 并取消相应行的注释。已有进程环境变量优先于 `.env`，两者均可覆盖对应的 YAML 配置项。
 
@@ -22,11 +24,11 @@ go run .
 
 ### gRPC
 
-服务默认监听 3000 端口。安装了 `grpcurl` 时，可在项目根目录使用本地协议描述调用 Hello。
+服务默认监听 19091 端口。安装了 `grpcurl` 时，可在项目根目录使用本地协议描述调用 Hello。
 
 ```sh
 grpcurl -plaintext -import-path api -proto proto/hello/v1/example_user_21f515c485dba0761a9c3b97_hello.proto \
-  -d '{"name":"Goairix","requestId":"demo-1"}' 127.0.0.1:3000 \
+  -d '{"name":"Goairix","requestId":"demo-1"}' 127.0.0.1:19091 \
   github_com.goairix.example_user.hello.v1.HelloService/SayHello
 ```
 
