@@ -9,13 +9,15 @@ import (
 
 	"github.com/goairix/example-user/internal/application/hello/event/handler"
 	helloEvent "github.com/goairix/example-user/internal/domain/hello/event"
+	"github.com/goairix/example-user/internal/infrastructure/pkg/logger"
 )
 
 type helloHandler struct{ application *handler.GreetedHandler }
 
 func NewHelloHandler(log *zap.Logger) Handler {
-	return &helloHandler{application: handler.NewGreetedHandler(func(_ context.Context, e helloEvent.Greeted) {
-		log.Info("hello event consumed", zap.String("request_id", e.RequestID), zap.String("served_by", e.ServedBy))
+	return &helloHandler{application: handler.NewGreetedHandler(func(ctx context.Context, e helloEvent.Greeted) {
+		fields := append(logger.TraceFields(ctx), zap.String("request_id", e.RequestID), zap.String("served_by", e.ServedBy))
+		log.Info("hello event consumed", fields...)
 	})}
 }
 
