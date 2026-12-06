@@ -10,11 +10,11 @@ import (
 	"context"
 	service2 "github.com/goairix/example-user/internal/application/hello/service"
 	event2 "github.com/goairix/example-user/internal/di/event"
-	"github.com/goairix/example-user/internal/di/modules"
 	"github.com/goairix/example-user/internal/di/provider"
 	"github.com/goairix/example-user/internal/domain/hello/service"
 	"github.com/goairix/example-user/internal/infrastructure/config"
 	"github.com/goairix/example-user/internal/infrastructure/event"
+	"github.com/goairix/example-user/internal/infrastructure/persistence/repository/hello"
 	"github.com/goairix/example-user/internal/interfaces/grpc"
 	service3 "github.com/goairix/example-user/internal/interfaces/grpc/service"
 )
@@ -28,7 +28,7 @@ func initApp(ctx context.Context, cfg *config.Config, owner *lifetime) (*App, er
 	if err != nil {
 		return nil, err
 	}
-	helloRepository := modules.ProvideHelloRepository()
+	helloRepository := hello.NewHelloMemoryRepository()
 	helloDomainService := service.NewHelloDomainService(helloRepository)
 	v := provideNameLimit(cfg, owner)
 	helloApplicationService := service2.NewHelloApplicationService(helloDomainService, v)
