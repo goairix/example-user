@@ -11,6 +11,7 @@ import (
 	"github.com/goairix/example-user/internal/infrastructure/event"
 	eventServer "github.com/goairix/example-user/internal/infrastructure/server/event"
 	grpcServer "github.com/goairix/example-user/internal/infrastructure/server/grpc"
+	"github.com/goairix/example-user/internal/infrastructure/server/health"
 	"github.com/goairix/example-user/internal/interfaces/grpc"
 )
 
@@ -29,6 +30,7 @@ var ServerSet = wire.NewSet(
 	provider.ProvideEventConsumerService,
 	diEvent.NewHandlerRegistry,
 	provideEventServer,
+	provideHealthServer,
 )
 
 func provideGRPCServer(cfg *config.Config, registry *grpc.ServiceRegistry) *grpcServer.Server {
@@ -43,4 +45,11 @@ func provideEventServer(ctx context.Context, cfg *config.Config, consumer *event
 		return nil
 	}
 	return eventServer.NewEventServer(ctx, cfg, consumer, registry)
+}
+
+func provideHealthServer(cfg *config.Config) *health.Server {
+	if !cfg.Server.Health.Enabled {
+		return nil
+	}
+	return health.NewServer(cfg)
 }

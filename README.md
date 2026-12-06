@@ -1,6 +1,6 @@
 # example-user
 
-`github.com/goairix/example-user` 是一个独立的 Go 服务，初始业务为 Hello。给定姓名，应用会读取问候模板并返回一句问候。当前项目包含 `config-center`、`grpc-server`、`mq`、`observability`、`registry` 组件。
+`github.com/goairix/example-user` 是一个独立的 Go 服务，初始业务为 Hello。给定姓名，应用会读取问候模板并返回一句问候。当前项目包含 `config-center`、`grpc-server`、`health`、`mq`、`observability`、`registry` 组件。
 
 ## 本地启动
 
@@ -43,6 +43,14 @@ grpcurl -plaintext -import-path api -proto proto/hello/v1/example_user_21f515c48
 ```sh
 go test ./internal/infrastructure/pkg/mq -run TestEnabledQueueRoundTrip
 go test ./internal/infrastructure/event -run TestConsumeHelloJSON
+```
+
+### 健康监听
+
+追加组件后，`server.health.enabled` 默认为 `false`。启动服务时设置 `SERVER_HEALTH_ENABLED=true` 即可开启 TCP 健康监听，默认端口为 5000。若在同一台机器上为两个实例都开启监听，给第二个实例设置 `SERVER_HEALTH_PORT=5001`。用 netcat 连接端口会收到 `running`。
+
+```sh
+nc 127.0.0.1 5000
 ```
 
 ## 目录与调用流程

@@ -23,6 +23,7 @@ import (
 	"github.com/goairix/example-user/internal/infrastructure/server"
 	eventServer "github.com/goairix/example-user/internal/infrastructure/server/event"
 	"github.com/goairix/example-user/internal/infrastructure/server/grpc"
+	"github.com/goairix/example-user/internal/infrastructure/server/health"
 )
 
 // App owns the startup snapshot, selected resource handles and enabled listeners.
@@ -36,6 +37,7 @@ type App struct {
 	EventServer    *eventServer.Server
 	EventConsumer  *event.ConsumerService
 	GRPCServer     *grpc.Server
+	HealthServer   *health.Server
 
 	*lifetime
 }
@@ -98,6 +100,7 @@ func NewApp(
 	consumer *event.ConsumerService,
 	events *eventServer.Server,
 	grpcServer *grpc.Server,
+	healthServer *health.Server,
 ) (*App, error) {
 	return &App{
 		Config:         cfg,
@@ -110,6 +113,7 @@ func NewApp(
 		EventConsumer:  consumer,
 		EventServer:    events,
 		GRPCServer:     grpcServer,
+		HealthServer:   healthServer,
 	}, nil
 }
 
@@ -120,6 +124,9 @@ func (app *App) Servers() []server.Server {
 	}
 	if app.GRPCServer != nil {
 		result = append(result, app.GRPCServer)
+	}
+	if app.HealthServer != nil {
+		result = append(result, app.HealthServer)
 	}
 
 	return result

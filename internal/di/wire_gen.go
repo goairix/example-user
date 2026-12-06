@@ -48,7 +48,8 @@ func initApp(ctx context.Context, cfg *config.Config, owner *lifetime) (*App, er
 	helloService := service.NewHelloService(helloApplicationService, cfg, logger)
 	serviceRegistry := grpc.NewServiceRegistry(helloService)
 	grpcServer := provideGRPCServer(cfg, serviceRegistry)
-	app, err := NewApp(ctx, cfg, owner, logger, helloApplicationService, client, eventPublisher, consumerService, server, grpcServer)
+	healthServer := provideHealthServer(cfg)
+	app, err := NewApp(ctx, cfg, owner, logger, helloApplicationService, client, eventPublisher, consumerService, server, grpcServer, healthServer)
 	if err != nil {
 		return nil, err
 	}

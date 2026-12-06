@@ -17,6 +17,7 @@ func TestHelloWithoutBusinessListeners(t *testing.T) {
 	cfg.App.Name = "disabled"
 	disabled := false
 	cfg.Monitor.Enabled = &disabled
+	cfg.Server.Health.Enabled = true
 	cfg.Hello.MaxNameRunes = 20
 	owner := &lifetime{}
 	app, err := owner.build(t.Context(), func() (*App, error) {
@@ -35,6 +36,10 @@ func TestHelloWithoutBusinessListeners(t *testing.T) {
 		t.Fatalf("standalone greeting %v, %v", greeting, err)
 	}
 	wantListeners := 0
+	wantListeners = 1
+	if app.HealthServer == nil {
+		t.Fatal("health listener is missing")
+	}
 	if got := len(app.Servers()); got != wantListeners {
 		t.Fatalf("registered %d listeners, want %d", got, wantListeners)
 	}

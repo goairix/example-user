@@ -3,12 +3,13 @@ cli_version: v0.3.0
 name: example-user
 module: github.com/goairix/example-user
 components:
-    - config-center
-    - grpc-server
-    - mq
-    - observability
-    - registry
+  - config-center
+  - grpc-server
+  - health
+  - mq
+  - observability
+  - registry
 template:
-    version: v0.3.0
-    sha256: e79b4a3e0258891efd334a275b563d33423385882ced743fc56290ba1d584cb3
-    app_commit: 6392c87ea7f21f549281fc4df0ea7591ed67b642
+  version: v0.3.0
+  sha256: e79b4a3e0258891efd334a275b563d33423385882ced743fc56290ba1d584cb3
+  app_commit: 6392c87ea7f21f549281fc4df0ea7591ed67b642
