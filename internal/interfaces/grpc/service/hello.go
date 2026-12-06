@@ -1,0 +1,69 @@
+package service
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"os"
+
+	"github.com/goairix/rpc/metadata"
+	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	v1 "github.com/goairix/example-user/api/generated/go/proto/hello/v1"
+	"github.com/goairix/example-user/internal/application/hello/dto/command"
+	application "github.com/goairix/example-user/internal/application/hello/service"
+	domainErrors "github.com/goairix/example-user/internal/domain/hello/errors"
+	"github.com/goairix/example-user/internal/infrastructure/config"
+)
+
+// HelloService 将 gRPC 请求交给 Hello 应用服务处理。
+type HelloService struct {
+	metadata.UnimplementedServiceRegister
+	v1.UnimplementedHelloServiceServer
+	hello    application.HelloApplicationService
+	log      *zap.Logger
+	instance string
+	metadata metadata.ServiceRegisterMetadata
+}
+
+func NewHelloService(
+	hello application.HelloApplicationService,
+	cfg *config.Config,
+	log *zap.Logger,
+) *HelloService {
+	return &HelloService{
+		hello:    hello,
+		log:      log,
+		instance: cmp.Or(os.Getenv("INSTANCE_ID"), cfg.App.Name),
+		metadata: metadata.ServiceRegisterMetadata{
+			AppName:     cfg.App.Name,
+			ServiceName: cfg.App.Name + ".HelloService",
+			Version:     cmp.Or(cfg.App.Version, metadata.DefaultVersion),
+			Env:         cfg.App.Environment,
+		},
+	}
+}
+
+func (h *HelloService) RegisterMetadata() metadata.ServiceRegisterMetadata { return h.metadata }
+
+func (h *HelloService) SayHello(ctx context.Context, req *v1.SayHelloRequest) (*v1.SayHelloResponse, error) {
+	out, err := h.hello.SayHello(ctx, &command.SayHelloCommand{
+		Name:      req.GetName(),
+		RequestID: req.GetRequestId(),
+	})
+	if errors.Is(err, domainErrors.ErrInvalidName) {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	if err != nil {
+		h.log.Error("hello failed", zap.Error(err))
+		return nil, status.Error(codes.Internal, "hello failed")
+	}
+	h.log.Info("hello served", zap.String("served_by", h.instance), zap.String("request_id", out.RequestID))
+	return &v1.SayHelloResponse{
+		Greeting:  out.Greeting,
+		RequestId: out.RequestID,
+		ServedBy:  h.instance,
+	}, nil
+}

@@ -1,0 +1,57 @@
+package mq
+
+import (
+	"context"
+	"net"
+	"net/url"
+	"time"
+
+	amqp "github.com/rabbitmq/amqp091-go"
+
+	"github.com/goairix/example-user/internal/infrastructure/config"
+)
+
+func rabbitURL(cfg *config.Config) string {
+	amqpCfg := cfg.MessageQueue.Amqp
+	host := amqpCfg.Host
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	port := amqpCfg.Port
+	if port == "" {
+		port = "5672"
+	}
+	vhost := amqpCfg.Vhost
+	if vhost == "" {
+		vhost = "/"
+	}
+	uri := url.URL{
+		Scheme: "amqp",
+		User:   url.UserPassword(amqpCfg.Username, amqpCfg.Password),
+		Host:   net.JoinHostPort(host, port),
+		Path:   "/" + vhost,
+	}
+	return uri.String()
+}
+
+// rabbitDialer 为每次重连创建专用连接，由 RabbitMQ 适配器统一关闭。
+func rabbitDialer(brokerURL string) func(context.Context) (*amqp.Connection, error) {
+	return func(ctx context.Context) (*amqp.Connection, error) {
+		var stop func() bool
+		conn, err := amqp.DialConfig(brokerURL, amqp.Config{
+			Heartbeat: 30 * time.Second,
+			Dial: func(network, addr string) (net.Conn, error) {
+				socket, err := new(net.Dialer).DialContext(ctx, network, addr)
+				if err == nil {
+					// TCP 连通后，取消仍需能中断 AMQP 握手。
+					stop = context.AfterFunc(ctx, func() { _ = socket.Close() })
+				}
+				return socket, err
+			},
+		})
+		if stop != nil {
+			stop()
+		}
+		return conn, err
+	}
+}

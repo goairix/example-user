@@ -1,0 +1,99 @@
+# example-user 开发指南
+
+`github.com/goairix/example-user` 可以独立运行，也可以按配置接入配置中心、网关和可观测性组件。以下命令均在本仓库根目录执行。
+
+## DDD 分层（强制）
+
+本项目采用领域驱动设计（DDD）。新增和修改业务代码时，必须先确定它属于哪个业务域、承担哪一层的职责。同一条业务规则由所属领域统一维护，HTTP、gRPC、WebSocket 和事件消费者通过应用用例复用它。
+
+| 层 | 目录 | 职责与边界 |
+| --- | --- | --- |
+| 接口层 | `internal/interfaces/` | 解析请求、校验协议格式，将输入转换为用例参数，调用应用服务，再把结果和错误映射为协议响应。禁止在 handler 中判断业务状态、直接调用仓储或访问数据库。 |
+| 应用层 | `internal/application/` | 编排用例，组织领域对象、仓储、事务和事件发布。通过构造函数接收所需接口。禁止在应用服务中复制领域规则，或直接使用数据库、缓存、消息队列及外部 SDK 的具体实现。 |
+| 领域层 | `internal/domain/` | 按业务域组织实体、值对象、领域服务、领域事件及仓储和端口接口。实体和值对象维护自身的不变量与状态转换。领域层禁止依赖应用层、接口层和基础设施层，领域接口中也禁止出现 Gin、Protobuf、GORM 或外部 SDK 类型。 |
+| 基础设施层 | `internal/infrastructure/` | 实现仓储和外部能力端口，封装数据库、缓存、消息、存储及第三方客户端，负责持久化实体与领域模型的转换。业务决策归所属领域。 |
+
+业务调用方向为 **接口层 → 应用层 → 领域层**。领域服务运行时可以调用数据库仓储或存储适配器，源码只依赖内层契约。基础设施层依赖这些契约和领域类型，`internal/di/` 在启动时注入具体实现。
+
+### 领域层放什么
+
+初始业务域为 `internal/domain/hello/`。按业务需要在各域下定义以下类型。
+
+| 子包 | 职责 |
+| --- | --- |
+| `model/` | 用领域类型表示业务对象和状态变化。Hello 的 `Greeting` 根据问候模板和姓名构造问候语。 |
+| `valueobject/` | 定义有业务含义的值。由 `NewName` 统一处理空白、UTF-8 及字符数校验。 |
+| `service/` | 协调多个业务对象或调用仓储来执行业务规则。领域服务的接口和业务实现都放在这里。 |
+| `repository/` | 定义仓储契约。方法签名使用领域类型，具体持久化技术由基础设施层决定。 |
+| `port/` | 定义领域规则需要调用的外部能力。共享事务或事件发布契约放在 `internal/domain/shared/port/`。 |
+| `event/`、`errors/` | 定义已经发生的业务事实，以及调用方需要识别的错误。 |
+
+### 契约在哪里定义、在哪里实现
+
+| 调用关系 | 定义 | 实现 |
+| --- | --- | --- |
+| 入口调用用例 | `internal/application/hello/service/HelloApplicationService` | 同包的应用服务组织输入、领域调用及输出。 |
+| 应用调用领域服务 | `internal/domain/hello/service/HelloDomainService` | 同包的领域服务校验姓名并从仓储取得问候模板。 |
+| 领域读写业务数据 | `internal/domain/hello/repository/HelloRepository` | `internal/infrastructure/persistence/repository/hello/` 提供内存实现，选择数据库组件时也提供 SQL 实现。 |
+| 领域调用外部能力 | `internal/domain/<领域>/port/` 中由调用方定义接口 | `internal/infrastructure/adapter/<领域>/` 封装技术细节并实现端口。 |
+| 其他服务调用本服务 | 选择 gRPC 服务端时，在 `api/proto/` 定义传输契约 | `internal/interfaces/grpc/` 的服务端将请求映射为应用用例。 |
+
+业务模块的 Wire 集合放在 [internal/di/modules/hello.go](internal/di/modules/hello.go)，在 [internal/di/module.go](internal/di/module.go) 汇总。修改依赖图后运行 `make wire`。只有一个 `initApp` 注入入口。
+
+## Go 编码规范
+
+1. 表示空接口时统一使用 `any`，禁止使用 `interface{}`。
+2. 相邻的函数或方法声明之间空一行。后一个声明有文档注释时，空行放在注释之前，注释紧贴声明。
+3. 判断错误是否匹配指定错误值时，统一使用 `errors.Is(err, target)`，禁止使用 `err == target` 或 `err != target`，以兼容包装后的错误。判断是否发生错误仍使用 `err != nil` 或 `err == nil`。需要提取具体错误类型时使用 `errors.As`。
+4. `import` 按标准库、第三方包、当前 Go 模块的本地包依次分组，相邻组之间空一行。其他 `github.com/goairix/...` 模块归入第三方组，导入别名不影响分组。
+
+```go
+import (
+    "context"
+
+    "go.uber.org/zap"
+
+    "github.com/goairix/example-user/internal/infrastructure/config"
+)
+```
+
+5. Go 代码建议每行控制在 **120 列以内**，以可读性为准。参数较多、调用嵌套或条件复杂时，即使未到 120 列也应主动换行。拆开会破坏可读性的长字符串和 URL 可以保留完整。
+   - 函数和方法的声明、调用都适用。需要换行时，在左括号后换行，每个参数独占一行，末项保留逗号，右括号另起一行。简短清晰的声明和调用可以写在一行。
+   - 长条件和表达式按逻辑分段，换行时将 `&&`、`||` 等二元运算符留在上一行末尾。函数体中的多条语句各占一行。
+
+```go
+svc := service.NewHelloApplicationService(
+    domainService,
+    nameLimit,
+)
+```
+
+6. 使用结构体字面量初始化多个字段时，左花括号后换行，每个字段独占一行并以逗号结尾，右花括号另起一行。字段值由 `gofmt` 对齐。此规则同样适用于赋值、函数传参和直接返回。
+
+```go
+return &response.HelloResponse{
+    Greeting:  greeting.Text(),
+    RequestID: cmd.RequestID,
+}, nil
+```
+
+## Go 代码注释
+
+- 重要常量、变量、结构体及其字段都必须有注释。说明它们的业务含义，并按需写明单位、取值范围或零值语义。例如，超时字段应说明单位以及设为零时的行为。
+- 重要函数和方法必须有注释，说明用途和调用约定。涉及事务、并发或资源生命周期时，写明事务边界、并发保证或由谁负责关闭资源。导出声明的文档注释以标识符名称开头。
+- 复杂或关键逻辑必须在对应代码处说明原因，例如状态迁移的前置条件、重试的幂等条件或关闭顺序的依据。修改行为时同步更新注释。
+
+## 启动、装配与生成
+
+- 应用启动和关闭流程在 `cmd/app/app.go`。新增需要释放的资源时，在 `internal/di/app.go` 核对初始化失败和正常关闭两条路径。
+- 依赖装配在 `internal/di/`。修改 Wire provider、构造函数签名或绑定后，运行 `make wire`，将生成的 `internal/di/wire_gen.go` 随源码一起提交。
+- 本服务独立维护 [API 契约](api/README.md)。在 `api/proto/` 修改协议，执行 `make proto-lint proto-gen`。契约子模块使用 `api/vX.Y.Z` 标签独立发布。
+
+- 在仓库根目录执行 `GOWORK=off make test` 验证生成项目。
+
+## Git 规范
+
+- 主动提交。代理完成任务并验证通过后，必须在汇报前自行提交本次改动，无需等待用户提醒或再次确认。
+- 小步提交。较大任务按可独立验证的改动拆分，每一步验证通过后立即提交。每个提交聚焦一个目的，相关实现、测试和生成文件一起提交，多个任务分别提交。
+- 提交检查和提交信息格式以 `scripts/hooks/pre-commit` 和 `scripts/hooks/commit-msg` 为准。用 `make install-hooks` 安装钩子。提交标题写清本次改动，例如 `fix(config): preserve snapshot on reload failure`。
+- 需要创建开发分支时，按 `{feat|bugfix|hotfix}/功能描述` 命名。新功能用 `feat/`，常规缺陷修复用 `bugfix/`，紧急修复用 `hotfix/`，例如 `bugfix/config-reload-race`。

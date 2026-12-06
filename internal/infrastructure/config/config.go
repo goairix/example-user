@@ -1,0 +1,59 @@
+package config
+
+import (
+	"sync/atomic"
+
+	etcdsource "github.com/goairix/config/source/etcd"
+)
+
+const (
+	VarPath  string = "var"
+	LogPath         = VarPath + "/logs"
+	TempPath        = VarPath + "/tmp"
+)
+
+var currentConfig atomic.Pointer[Config]
+
+// Current 返回最近一次发布的完整配置。调用方应在一次操作中复用同一个快照。
+func Current() *Config {
+	return currentConfig.Load()
+}
+
+// Publish 原子发布完整配置。发布后不得再修改 cfg 及其内部数据。
+func Publish(cfg *Config) {
+	currentConfig.Store(cfg)
+}
+
+type ConfigCenterConfig struct {
+	Type string             `mapstructure:"type"`
+	Etcd *etcdsource.Config `mapstructure:"etcd,omitempty"`
+}
+
+// Config 应用配置
+type Config struct {
+	ConfigCenter *ConfigCenterConfig `mapstructure:"config_center,omitempty"`
+	App          AppConfig           `mapstructure:"app"`
+
+	Server Server `mapstructure:"server"`
+
+	MessageQueue MessageQueue `mapstructure:"message_queue"`
+	Etcd         Etcd         `mapstructure:"etcd"`
+
+	Monitor Monitor `mapstructure:"monitor"`
+
+	Hello HelloConfig `mapstructure:"hello"`
+}
+
+// HelloConfig holds the only service setting applied on hot reload.
+type HelloConfig struct {
+	MaxNameRunes int `mapstructure:"max_name_runes"`
+}
+
+// LoadConfig 加载配置（向后兼容）
+func LoadConfig(configPath string) (*Config, error) {
+	result, err := Load(configPath)
+	if err != nil {
+		return nil, err
+	}
+	return result.Config, result.Close()
+}

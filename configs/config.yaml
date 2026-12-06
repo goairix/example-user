@@ -1,0 +1,77 @@
+config_center:
+  type: static
+  etcd:
+    endpoints:
+      - "127.0.0.1:2379"
+    key: "/example-user/config"
+    timeout: 5s
+    username: ""
+    password: ""
+
+app:
+  name: example-user
+  version: ""
+  environment: development
+  debug: true
+  domain: "http://localhost:8080"
+
+hello:
+  max_name_runes: 64
+
+server:
+
+  grpc:
+    enabled: true
+    host: 0.0.0.0
+    port: 3000
+
+
+  event:
+    enabled: true
+    driver: "mq"
+
+
+
+
+etcd:
+  grpc:
+    # 默认随 gRPC listener 启用发布。设为 false 可仅监听。
+    # enabled: false
+    addr: 127.0.0.1:2379
+    key_prefix: "/app/"
+
+
+monitor:
+  enabled: true
+  service_name: "example-user"
+  service_version: "v1.0.0"
+  tracer: # 链路追踪
+    otlp_enabled: false # 是否开启数据上报
+    otlp_protocol: "http/protobuf"
+    otlp_endpoint: "http://127.0.0.1:4318" # 上报地址
+  metrics: # 监控
+    otlp_enabled: false # 是否开启数据上报
+    otlp_protocol: "http/protobuf"
+    otlp_endpoint: "http://127.0.0.1:4318" # 上报地址
+    otlp_interval: 30s # 数据上报间隔
+  log: # 日志
+    otlp_enabled: false # 开启后，Zap 业务日志同时写本地文件和 Collector
+    otlp_protocol: "http/protobuf"
+    otlp_endpoint: "http://127.0.0.1:4318" # 上报地址
+
+
+
+
+
+message_queue:
+  enabled: true
+  driver: amqp
+  prefix: "example-user"
+  amqp:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    vhost: /
+
+

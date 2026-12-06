@@ -1,0 +1,39 @@
+package di
+
+import (
+	"reflect"
+	"strings"
+
+	"go.uber.org/zap"
+
+	"github.com/goairix/example-user/internal/infrastructure/config"
+)
+
+func (a *App) update(next *config.Config) {
+	config.Publish(next)
+	a.limit.Store(int64(next.Hello.MaxNameRunes))
+	var keys []string
+	changedKeys(reflect.ValueOf(*a.Config), reflect.ValueOf(*next), "", &keys)
+	if len(keys) > 0 {
+		a.Logger.Info("configuration changes require restart", zap.Strings("fields", keys))
+	}
+}
+
+func changedKeys(old, next reflect.Value, prefix string, keys *[]string) {
+	for i := 0; i < old.NumField(); i++ {
+		field := old.Type().Field(i)
+		key := field.Tag.Get("mapstructure")
+		if key == "" {
+			key = strings.ToLower(field.Name)
+		}
+		path := prefix + key
+		if path == "hello" || reflect.DeepEqual(old.Field(i).Interface(), next.Field(i).Interface()) {
+			continue
+		}
+		if field.Type.Kind() == reflect.Struct {
+			changedKeys(old.Field(i), next.Field(i), path+".", keys)
+		} else {
+			*keys = append(*keys, path)
+		}
+	}
+}

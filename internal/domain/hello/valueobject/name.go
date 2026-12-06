@@ -1,0 +1,22 @@
+package valueobject
+
+import (
+	"strings"
+	"unicode/utf8"
+
+	"github.com/goairix/example-user/internal/domain/hello/errors"
+)
+
+// Name 是完成空白规范化和字符数校验后的姓名。
+type Name struct{ value string }
+
+// NewName 按当前用例的字符数上限校验输入。
+func NewName(raw string, limit int) (Name, error) {
+	name := strings.TrimSpace(raw)
+	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > limit {
+		return Name{}, errors.ErrInvalidName
+	}
+	return Name{value: name}, nil
+}
+
+func (n Name) Value() string { return n.value }

@@ -1,0 +1,45 @@
+export GOWORK := off
+export GOTOOLCHAIN := go1.26.11
+
+.PHONY: run test lint wire wire-show gen-di init install-hooks clean-ide clean
+run:
+	go run .
+test:
+	cd api && go test ./...
+	go test ./...
+lint:
+	$$(scripts/tools/resolve.sh golangci-lint) run ./...
+wire gen-di:
+	scripts/tools/generate.sh wire
+wire-show:
+	$$(scripts/tools/resolve.sh wire) show ./internal/di
+init: install-hooks
+	@test -e .env || cp .env.example .env
+	@test -e proto || ln -s api/proto proto
+	@if test -d .idea && ! test -e .idea/protobuf.xml; then cp scripts/setting/protobuf.xml .idea/protobuf.xml; fi
+	scripts/tools/generate.sh
+install-hooks:
+	./scripts/install-hooks.sh
+clean-ide:
+	@if test -L proto; then rm proto; fi
+	@rm -f .idea/protobuf.xml
+clean: clean-ide proto-clean
+
+.PHONY: proto proto-gen proto-lint proto-format proto-breaking proto-clean
+proto: proto-lint proto-format proto-gen
+proto-gen:
+	scripts/tools/generate.sh proto
+proto-lint:
+	@buf=$$(scripts/tools/resolve.sh buf); cd api && "$$buf" lint
+proto-format:
+	@buf=$$(scripts/tools/resolve.sh buf); cd api && "$$buf" format -w
+API_DIR = $(shell git rev-parse --show-prefix)api
+PROTO_BASE_TAG ?= $(shell git tag --list '$(API_DIR)/v*' --sort=-version:refname | head -n 1)
+proto-breaking:
+	@test -n "$(PROTO_BASE_TAG)" || { echo "Fetch API tags or set PROTO_BASE_TAG" >&2; exit 1; }
+	@set -e; buf=$$(scripts/tools/resolve.sh buf); baseline=$$(mktemp); trap 'rm -f "$$baseline"' EXIT; \
+		git archive --format=tar -o "$$baseline" "refs/tags/$(PROTO_BASE_TAG):$(API_DIR)"; \
+		cd api && "$$buf" breaking --against "$$baseline#format=tar"
+proto-clean:
+	rm -rf api/generated/go
+

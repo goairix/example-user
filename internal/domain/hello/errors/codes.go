@@ -1,0 +1,14 @@
+package errors
+
+import shared "github.com/goairix/example-user/internal/domain/shared/errors"
+
+// CodeInvalidName 是各入口识别姓名校验失败时使用的错误码。
+const CodeInvalidName = "HELLO_INVALID_NAME"
+
+// ErrInvalidName 表示输入为空、编码无效或姓名超过配置的字符数。
+var ErrInvalidName = shared.NewDomainError(
+	"hello",
+	CodeInvalidName,
+	"name must be nonblank and within hello.max_name_runes",
+	nil,
+)

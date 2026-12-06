@@ -1,0 +1,33 @@
+package service
+
+import (
+	"context"
+
+	"github.com/goairix/example-user/internal/domain/hello/model"
+	"github.com/goairix/example-user/internal/domain/hello/repository"
+	"github.com/goairix/example-user/internal/domain/hello/valueobject"
+)
+
+// HelloDomainService 通过仓储读取模板，生成符合领域规则的问候。
+type HelloDomainService interface {
+	Greet(context.Context, string, int) (model.Greeting, error)
+}
+
+type helloDomainService struct{ repository repository.HelloRepository }
+
+// NewHelloDomainService 绑定提供问候模板的仓储。
+func NewHelloDomainService(repo repository.HelloRepository) HelloDomainService {
+	return &helloDomainService{repository: repo}
+}
+
+func (s *helloDomainService) Greet(ctx context.Context, raw string, limit int) (model.Greeting, error) {
+	name, err := valueobject.NewName(raw, limit)
+	if err != nil {
+		return model.Greeting{}, err
+	}
+	pattern, err := s.repository.Greeting(ctx)
+	if err != nil {
+		return model.Greeting{}, err
+	}
+	return model.NewGreeting(pattern, name), nil
+}

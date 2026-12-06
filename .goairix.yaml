@@ -1,0 +1,14 @@
+schema_version: 1
+cli_version: v0.3.0
+name: example-user
+module: github.com/goairix/example-user
+components:
+    - config-center
+    - grpc-server
+    - mq
+    - observability
+    - registry
+template:
+    version: v0.3.0
+    sha256: 4e26a04a0e692761a7bf78fbc74799a84e9759527cc78793061d2e305ffebbf5
+    app_commit: 326935dc0b118db6dbd479ab77c619df75de084e
