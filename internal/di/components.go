@@ -2,6 +2,7 @@ package di
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/goairix/example-user/internal/infrastructure/config"
 )
@@ -15,6 +16,9 @@ func resolveComponents(cfg *config.Config) (requirements, error) {
 	var req requirements
 	var conflicts []error
 	req.queue = cfg.MessageQueue.Enabled
+	if driver := cfg.Server.Event.Driver; cfg.Server.Event.Enabled && driver != "" && driver != "mq" {
+		conflicts = append(conflicts, fmt.Errorf("unsupported server.event.driver %q", driver))
+	}
 	if cfg.Server.Event.Enabled && !req.queue {
 		conflicts = append(conflicts, errors.New("event.hello requires message_queue.enabled"))
 	}

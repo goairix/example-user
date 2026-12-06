@@ -10,5 +10,5 @@ components:
     - registry
 template:
     version: v0.3.0
-    sha256: 6cf940a5b6e8197d55a65682dd8f4afcdc4917b46018717fd058089f000299cf
-    app_commit: 326935dc0b118db6dbd479ab77c619df75de084e
+    sha256: 5e37c0506615e443b44541a6c3a024d2ee5edfafa2e23377c5f980a3e65a82ce
+    app_commit: 3c6ecf71cfb7ec8d15ab8afa92fb5d4c48b35106

@@ -8,15 +8,16 @@ package di
 
 import (
 	"context"
-	service2 "github.com/goairix/example-user/internal/application/hello/service"
+	"github.com/goairix/example-user/internal/application/hello/decorator"
+	"github.com/goairix/example-user/internal/application/hello/event/handler"
 	event2 "github.com/goairix/example-user/internal/di/event"
+	"github.com/goairix/example-user/internal/di/modules"
 	"github.com/goairix/example-user/internal/di/provider"
-	"github.com/goairix/example-user/internal/domain/hello/service"
 	"github.com/goairix/example-user/internal/infrastructure/config"
 	"github.com/goairix/example-user/internal/infrastructure/event"
 	"github.com/goairix/example-user/internal/infrastructure/persistence/repository/hello"
 	"github.com/goairix/example-user/internal/interfaces/grpc"
-	service3 "github.com/goairix/example-user/internal/interfaces/grpc/service"
+	"github.com/goairix/example-user/internal/interfaces/grpc/service"
 )
 
 // Injectors from wire.go:
@@ -29,19 +30,22 @@ func initApp(ctx context.Context, cfg *config.Config, owner *lifetime) (*App, er
 		return nil, err
 	}
 	helloRepository := hello.NewHelloMemoryRepository()
-	helloDomainService := service.NewHelloDomainService(helloRepository)
+	startSpan := modules.ProvideHelloSpan()
+	helloDomainService := decorator.NewHelloDomainServiceWithTracing(helloRepository, startSpan)
 	v := provideNameLimit(cfg, owner)
-	helloApplicationService := service2.NewHelloApplicationService(helloDomainService, v)
+	helloApplicationService := decorator.NewHelloApplicationServiceWithTracing(helloDomainService, v, startSpan)
 	client, err := provideQueue(ctx, cfg, diRequirements, owner, logger)
 	if err != nil {
 		return nil, err
 	}
 	eventPublisher := provideEventPublisher(client)
 	consumerService := provider.ProvideEventConsumerService(cfg, client, logger)
-	handler := event.NewHelloHandler(logger)
-	handlerRegistry := event2.NewHandlerRegistry(handler)
+	v2 := event.NewHelloRecorder(logger)
+	greetedHandler := handler.NewGreetedHandler(v2)
+	eventHandler := event.NewHelloHandler(greetedHandler)
+	handlerRegistry := event2.NewHandlerRegistry(eventHandler)
 	server := provideEventServer(ctx, cfg, consumerService, handlerRegistry)
-	helloService := service3.NewHelloService(helloApplicationService, cfg, logger)
+	helloService := service.NewHelloService(helloApplicationService, cfg, logger)
 	serviceRegistry := grpc.NewServiceRegistry(helloService)
 	grpcServer := provideGRPCServer(cfg, serviceRegistry)
 	app, err := NewApp(ctx, cfg, owner, logger, helloApplicationService, client, eventPublisher, consumerService, server, grpcServer)

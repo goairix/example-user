@@ -30,6 +30,7 @@ const (
 // MetadataService 服务元数据信息服务
 type MetadataServiceClient interface {
 	// Metadata 获取服务元数据信息
+	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
 	Metadata(ctx context.Context, in *MetadataRequest, opts ...grpc.CallOption) (*MetadataResponse, error)
 }
 
@@ -58,6 +59,7 @@ func (c *metadataServiceClient) Metadata(ctx context.Context, in *MetadataReques
 // MetadataService 服务元数据信息服务
 type MetadataServiceServer interface {
 	// Metadata 获取服务元数据信息
+	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
 	Metadata(context.Context, *MetadataRequest) (*MetadataResponse, error)
 	mustEmbedUnimplementedMetadataServiceServer()
 }

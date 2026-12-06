@@ -56,7 +56,7 @@ func NewPublications(ctx context.Context, cfg *config.Config) (*Publications, er
 func (p *Publications) open() error {
 	cfg := p.cfg
 
-	if cfg.Server.GRPC.Enabled && (cfg.Etcd.GRPC.Enabled == nil || *cfg.Etcd.GRPC.Enabled) {
+	if cfg.PublishGRPC() {
 		b, err := grpcBackend(cfg)
 		if err != nil {
 			return err

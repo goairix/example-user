@@ -11,6 +11,7 @@ import (
 	sync "sync"
 	unsafe "unsafe"
 
+	v1 "github.com/goairix/example-user/api/generated/go/proto/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
@@ -138,7 +139,7 @@ var File_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto protor
 
 const file_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto_rawDesc = "" +
 	"\n" +
-	"@proto/hello/v1/example_user_21f515c485dba0761a9c3b97_hello.proto\x12(github_com.goairix.example_user.hello.v1\"D\n" +
+	"@proto/hello/v1/example_user_21f515c485dba0761a9c3b97_hello.proto\x12(github_com.goairix.example_user.hello.v1\x1aDproto/common/v1/example_user_21f515c485dba0761a9c3b97_metadata.proto\"D\n" +
 	"\x0fSayHelloRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
@@ -147,9 +148,10 @@ const file_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto_rawD
 	"\bgreeting\x18\x01 \x01(\tR\bgreeting\x12\x1b\n" +
 	"\tserved_by\x18\x02 \x01(\tR\bservedBy\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId2\x92\x01\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId2\x98\x02\n" +
 	"\fHelloService\x12\x81\x01\n" +
-	"\bSayHello\x129.github_com.goairix.example_user.hello.v1.SayHelloRequest\x1a:.github_com.goairix.example_user.hello.v1.SayHelloResponseBIZGgithub.com/goairix/example-user/api/generated/go/proto/hello/v1;hellov1b\x06proto3"
+	"\bSayHello\x129.github_com.goairix.example_user.hello.v1.SayHelloRequest\x1a:.github_com.goairix.example_user.hello.v1.SayHelloResponse\x12\x83\x01\n" +
+	"\bMetadata\x12:.github_com.goairix.example_user.common.v1.MetadataRequest\x1a;.github_com.goairix.example_user.common.v1.MetadataResponseBIZGgithub.com/goairix/example-user/api/generated/go/proto/hello/v1;hellov1b\x06proto3"
 
 var (
 	file_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto_rawDescOnce sync.Once
@@ -165,14 +167,18 @@ func file_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto_rawDe
 
 var file_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto_goTypes = []any{
-	(*SayHelloRequest)(nil),  // 0: github_com.goairix.example_user.hello.v1.SayHelloRequest
-	(*SayHelloResponse)(nil), // 1: github_com.goairix.example_user.hello.v1.SayHelloResponse
+	(*SayHelloRequest)(nil),     // 0: github_com.goairix.example_user.hello.v1.SayHelloRequest
+	(*SayHelloResponse)(nil),    // 1: github_com.goairix.example_user.hello.v1.SayHelloResponse
+	(*v1.MetadataRequest)(nil),  // 2: github_com.goairix.example_user.common.v1.MetadataRequest
+	(*v1.MetadataResponse)(nil), // 3: github_com.goairix.example_user.common.v1.MetadataResponse
 }
 var file_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto_depIdxs = []int32{
 	0, // 0: github_com.goairix.example_user.hello.v1.HelloService.SayHello:input_type -> github_com.goairix.example_user.hello.v1.SayHelloRequest
-	1, // 1: github_com.goairix.example_user.hello.v1.HelloService.SayHello:output_type -> github_com.goairix.example_user.hello.v1.SayHelloResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	2, // 1: github_com.goairix.example_user.hello.v1.HelloService.Metadata:input_type -> github_com.goairix.example_user.common.v1.MetadataRequest
+	1, // 2: github_com.goairix.example_user.hello.v1.HelloService.SayHello:output_type -> github_com.goairix.example_user.hello.v1.SayHelloResponse
+	3, // 3: github_com.goairix.example_user.hello.v1.HelloService.Metadata:output_type -> github_com.goairix.example_user.common.v1.MetadataResponse
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

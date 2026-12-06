@@ -2,10 +2,14 @@ syntax = "proto3";
 
 package github_com.goairix.example_user.hello.v1;
 
+import "proto/common/v1/example_user_21f515c485dba0761a9c3b97_metadata.proto";
+
 option go_package = "github.com/goairix/example-user/api/generated/go/proto/hello/v1;hellov1";
 
 service HelloService {
   rpc SayHello(SayHelloRequest) returns (SayHelloResponse);
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  rpc Metadata(github_com.goairix.example_user.common.v1.MetadataRequest) returns (github_com.goairix.example_user.common.v1.MetadataResponse);
 }
 
 message SayHelloRequest {

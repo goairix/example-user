@@ -9,6 +9,7 @@ package hellov1
 import (
 	context "context"
 
+	v1 "github.com/goairix/example-user/api/generated/go/proto/common/v1"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -21,6 +22,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	HelloService_SayHello_FullMethodName = "/github_com.goairix.example_user.hello.v1.HelloService/SayHello"
+	HelloService_Metadata_FullMethodName = "/github_com.goairix.example_user.hello.v1.HelloService/Metadata"
 )
 
 // HelloServiceClient is the client API for HelloService service.
@@ -28,6 +30,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type HelloServiceClient interface {
 	SayHello(ctx context.Context, in *SayHelloRequest, opts ...grpc.CallOption) (*SayHelloResponse, error)
+	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+	Metadata(ctx context.Context, in *v1.MetadataRequest, opts ...grpc.CallOption) (*v1.MetadataResponse, error)
 }
 
 type helloServiceClient struct {
@@ -48,11 +52,23 @@ func (c *helloServiceClient) SayHello(ctx context.Context, in *SayHelloRequest, 
 	return out, nil
 }
 
+func (c *helloServiceClient) Metadata(ctx context.Context, in *v1.MetadataRequest, opts ...grpc.CallOption) (*v1.MetadataResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.MetadataResponse)
+	err := c.cc.Invoke(ctx, HelloService_Metadata_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // HelloServiceServer is the server API for HelloService service.
 // All implementations must embed UnimplementedHelloServiceServer
 // for forward compatibility.
 type HelloServiceServer interface {
 	SayHello(context.Context, *SayHelloRequest) (*SayHelloResponse, error)
+	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+	Metadata(context.Context, *v1.MetadataRequest) (*v1.MetadataResponse, error)
 	mustEmbedUnimplementedHelloServiceServer()
 }
 
@@ -65,6 +81,9 @@ type UnimplementedHelloServiceServer struct{}
 
 func (UnimplementedHelloServiceServer) SayHello(context.Context, *SayHelloRequest) (*SayHelloResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SayHello not implemented")
+}
+func (UnimplementedHelloServiceServer) Metadata(context.Context, *v1.MetadataRequest) (*v1.MetadataResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Metadata not implemented")
 }
 func (UnimplementedHelloServiceServer) mustEmbedUnimplementedHelloServiceServer() {}
 func (UnimplementedHelloServiceServer) testEmbeddedByValue()                      {}
@@ -105,6 +124,24 @@ func _HelloService_SayHello_Handler(srv any, ctx context.Context, dec func(any) 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _HelloService_Metadata_Handler(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+	in := new(v1.MetadataRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HelloServiceServer).Metadata(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HelloService_Metadata_FullMethodName,
+	}
+	handler := func(ctx context.Context, req any) (any, error) {
+		return srv.(HelloServiceServer).Metadata(ctx, req.(*v1.MetadataRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // HelloService_ServiceDesc is the grpc.ServiceDesc for HelloService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -115,6 +152,10 @@ var HelloService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SayHello",
 			Handler:    _HelloService_SayHello_Handler,
+		},
+		{
+			MethodName: "Metadata",
+			Handler:    _HelloService_Metadata_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

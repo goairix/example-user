@@ -58,6 +58,8 @@ go test ./internal/infrastructure/event -run TestConsumeHelloJSON
 
 以 `SayHello` 为例，应用服务把原始姓名和当前字符数上限交给领域服务。领域服务去除首尾空白，校验非空、UTF-8 和长度，再通过 `HelloRepository.Greeting` 获取模板，将 `{name}` 替换为通过校验的姓名。默认上限为 64 个 Unicode 字符，可通过 `hello.max_name_runes` 或 `HELLO_MAX_NAME_RUNES` 调整。
 
+`app.domain`（`APP_DOMAIN`）供业务读取服务的对外 URL。监听地址在 `server` 中配置。
+
 扩展业务时，可先用 `goairix module add catalog --dry-run` 预览新模块，再执行 `goairix module add catalog`。实现用例后，将生成的 provider set 加入 `internal/di/module.go`，在对应入口注册处理器，运行 `make wire` 刷新装配代码。追加基础设施组件可用 `goairix add <组件> --dry-run` 预览改动。将记录组件、模板版本和摘要的 `.goairix.yaml` 随项目提交。
 
 ## 服务注册与调用
