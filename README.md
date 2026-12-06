@@ -14,7 +14,7 @@ GOWORK=off INSTANCE_ID=user-a SERVER_GRPC_PORT=19091 go run .
 GOWORK=off INSTANCE_ID=user-b SERVER_GRPC_PORT=19092 go run .
 ```
 
-两个实例订阅同一 RabbitMQ vhost 下的 `goairix.example.topic` exchange，使用同一订阅名 `example-user`。order 在 gRPC 调用成功后发布 `hello.greeted.v1`。任一在线消费者都可以处理事件，日志中的 `served_by` 标识完成 RPC 的实例。完整网关请求、固定地址调用和自动验收命令见 [example-order](https://github.com/goairix/example-order#本地联调)。
+两个实例订阅同一 RabbitMQ vhost 下的 `goairix.example.topic` exchange，使用同一订阅名 `example-user`。order 在 gRPC 调用成功后发布 `hello.greeted.v1`。任一在线消费者都可以处理事件，日志中的 `served_by` 标识完成 RPC 的实例。order 的 HTTP 成功和错误响应都包含顶层 `trace_id`。user 的 RPC 和消费日志从各自的传输上下文读取同一个 trace ID，在 `monitor.enabled=false` 时也可据此查询日志。完整网关请求、固定地址调用和自动验收命令见 [example-order](https://github.com/goairix/example-order#本地联调)。
 
 单独调试 gRPC 时，可执行 `GOWORK=off GRPC_ETCD_ENABLED=false MQ_ENABLED=false SERVER_EVENT_ENABLED=false go run .`。
 
@@ -28,17 +28,17 @@ GOWORK=off INSTANCE_ID=user-b SERVER_GRPC_PORT=19092 go run .
 
 ```sh
 grpcurl -plaintext -import-path api -proto proto/hello/v1/example_user_21f515c485dba0761a9c3b97_hello.proto \
-  -d '{"name":"Goairix","requestId":"demo-1"}' 127.0.0.1:19091 \
+  -d '{"name":"Goairix"}' 127.0.0.1:19091 \
   github_com.goairix.example_user.hello.v1.HelloService/SayHello
 ```
 
-响应包含问候语、请求 ID 和处理请求的实例名。`INSTANCE_ID` 可区分同一服务的多个实例，缺省取 `app.name`。客户端导入、协议生成、兼容性检查和独立模块发布见 [gRPC 契约说明](api/README.md)。
+响应包含问候语和处理请求的实例名。`INSTANCE_ID` 可区分同一服务的多个实例，缺省取 `app.name`。客户端导入、协议生成、兼容性检查和独立模块发布见 [gRPC 契约说明](api/README.md)。
 
 ### 消息消费
 
 `server.event.enabled` 控制 Hello 消费者，`message_queue.enabled` 控制收发所用的队列。默认使用 RabbitMQ，地址和凭据在 `message_queue.amqp` 中。同一进程内联调可使用 `memory` 驱动，跨进程联调使用共享的消息代理和相同的 `message_queue.prefix`。
 
-启动消费者后，向逻辑主题 `hello.greeted.v1` 发布 JSON 消息，例如 `{"request_id":"demo-1","served_by":"example-user"}`。消费者记录 `hello event consumed` 及两个字段。内存收发与事件处理可单独验证。
+启动消费者后，向逻辑主题 `hello.greeted.v1` 发布 JSON 消息，例如 `{"served_by":"example-user"}`。消费者记录 `hello event consumed` 和 `served_by`。内存收发与事件处理可单独验证。
 
 ```sh
 go test ./internal/infrastructure/pkg/mq -run TestEnabledQueueRoundTrip
@@ -86,7 +86,7 @@ nc 127.0.0.1 5000
 
 Zap 将 JSON 日志写入 `var/logs/`，当前日志可通过 `var/logs/<app.name>.log` 读取。日志按日轮转，保留 30 天。`APP_DEBUG=true` 时同时向标准输出写日志并启用 Debug 级别。
 
-`monitor.enabled` 控制 OpenTelemetry。追踪、指标和日志分别在 `monitor.tracer`、`monitor.metrics` 和 `monitor.log` 下配置，三个 OTLP 导出器默认关闭。要将追踪发送到本机 Collector 的 HTTP 接收器，在 `.env` 中设置以下值并重启。
+`monitor.enabled` 控制 OpenTelemetry 监控的启用。链路上下文始终随请求传递。追踪、指标和日志分别在 `monitor.tracer`、`monitor.metrics` 和 `monitor.log` 下配置，三个 OTLP 导出器默认关闭。要将追踪发送到本机 Collector 的 HTTP 接收器，在 `.env` 中设置以下值并重启。
 
 ```dotenv
 MONITOR_TRACER_OTLP_ENABLED=true

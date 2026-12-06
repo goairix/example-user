@@ -9,8 +9,10 @@ import (
 	rabbitadapter "github.com/goairix/mq/adapters/rabbitmq/v2"
 	otelmq "github.com/goairix/mq/observability/otel/v2"
 	mqv2 "github.com/goairix/mq/v2"
+	"go.opentelemetry.io/otel/metric/noop"
 
 	"github.com/goairix/example-user/internal/infrastructure/config"
+	"github.com/goairix/example-user/internal/infrastructure/pkg/telemetry/trace"
 )
 
 type backend interface {
@@ -29,14 +31,16 @@ type Client struct {
 func newClient(backend backend, closeConnection func() error, monitorEnabled bool) (*Client, error) {
 	client := &Client{
 		backend:         backend,
-		publisher:       backend,
-		subscriber:      backend,
 		closeConnection: closeConnection,
 	}
-	if !monitorEnabled {
-		return client, nil
+	options := otelmq.Options{
+		TracerProvider: trace.PropagationProvider(),
+		MeterProvider:  noop.NewMeterProvider(),
 	}
-	instrumentation, err := otelmq.New(otelmq.Options{})
+	if monitorEnabled {
+		options = otelmq.Options{} // Use the providers installed at startup.
+	}
+	instrumentation, err := otelmq.New(options)
 	if err != nil {
 		return nil, errors.Join(
 			fmt.Errorf("initialize MQ telemetry: %w", err),

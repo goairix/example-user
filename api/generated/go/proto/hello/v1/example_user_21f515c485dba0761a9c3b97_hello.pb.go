@@ -26,7 +26,6 @@ const (
 type SayHelloRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -68,18 +67,10 @@ func (x *SayHelloRequest) GetName() string {
 	return ""
 }
 
-func (x *SayHelloRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
 type SayHelloResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Greeting      string                 `protobuf:"bytes,1,opt,name=greeting,proto3" json:"greeting,omitempty"`
 	ServedBy      string                 `protobuf:"bytes,2,opt,name=served_by,json=servedBy,proto3" json:"served_by,omitempty"`
-	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -128,27 +119,18 @@ func (x *SayHelloResponse) GetServedBy() string {
 	return ""
 }
 
-func (x *SayHelloResponse) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
 var File_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto protoreflect.FileDescriptor
 
 const file_proto_hello_v1_example_user_21f515c485dba0761a9c3b97_hello_proto_rawDesc = "" +
 	"\n" +
-	"@proto/hello/v1/example_user_21f515c485dba0761a9c3b97_hello.proto\x12(github_com.goairix.example_user.hello.v1\x1aDproto/common/v1/example_user_21f515c485dba0761a9c3b97_metadata.proto\"D\n" +
+	"@proto/hello/v1/example_user_21f515c485dba0761a9c3b97_hello.proto\x12(github_com.goairix.example_user.hello.v1\x1aDproto/common/v1/example_user_21f515c485dba0761a9c3b97_metadata.proto\"7\n" +
 	"\x0fSayHelloRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"j\n" +
+	"\x04name\x18\x01 \x01(\tR\x04nameJ\x04\b\x02\x10\x03R\n" +
+	"request_id\"]\n" +
 	"\x10SayHelloResponse\x12\x1a\n" +
 	"\bgreeting\x18\x01 \x01(\tR\bgreeting\x12\x1b\n" +
-	"\tserved_by\x18\x02 \x01(\tR\bservedBy\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId2\x98\x02\n" +
+	"\tserved_by\x18\x02 \x01(\tR\bservedByJ\x04\b\x03\x10\x04R\n" +
+	"request_id2\x98\x02\n" +
 	"\fHelloService\x12\x81\x01\n" +
 	"\bSayHello\x129.github_com.goairix.example_user.hello.v1.SayHelloRequest\x1a:.github_com.goairix.example_user.hello.v1.SayHelloResponse\x12\x83\x01\n" +
 	"\bMetadata\x12:.github_com.goairix.example_user.common.v1.MetadataRequest\x1a;.github_com.goairix.example_user.common.v1.MetadataResponseBIZGgithub.com/goairix/example-user/api/generated/go/proto/hello/v1;hellov1b\x06proto3"

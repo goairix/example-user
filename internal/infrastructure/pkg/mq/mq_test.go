@@ -14,6 +14,7 @@ import (
 	mqv2 "github.com/goairix/mq/v2"
 	amqp "github.com/rabbitmq/amqp091-go"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/goairix/example-user/internal/infrastructure/config"
 )
@@ -65,9 +66,10 @@ func testRoundTrip(t *testing.T, cfg *config.Config) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	if client.publisher != mqv2.Publisher(client.backend) || client.subscriber != mqv2.Subscriber(client.backend) {
-		t.Fatal("monitor disabled but MQ installed a publisher or subscriber wrapper")
-	}
+	upstream := trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID: trace.TraceID{1},
+		SpanID:  trace.SpanID{2},
+	})
 	sub := mqv2.Subscription{Topic: fmt.Sprintf("test.event.%d", time.Now().UnixNano()), Name: "example-user"}
 	if err = client.Prepare(ctx, sub); err != nil {
 		t.Fatal(err)
@@ -75,7 +77,10 @@ func testRoundTrip(t *testing.T, cfg *config.Config) {
 	received := make(chan mqv2.Message, 1)
 	done := make(chan error, 1)
 	go func() {
-		done <- client.Run(ctx, sub, func(_ context.Context, msg mqv2.Message) error {
+		done <- client.Run(ctx, sub, func(handlerCtx context.Context, msg mqv2.Message) error {
+			if got := trace.SpanContextFromContext(handlerCtx); got.TraceID() != upstream.TraceID() {
+				t.Errorf("consumer trace ID = %s, want %s", got.TraceID(), upstream.TraceID())
+			}
 			received <- msg
 			return nil
 		})
@@ -84,7 +89,7 @@ func testRoundTrip(t *testing.T, cfg *config.Config) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = client.Publish(ctx, msg); err != nil {
+	if err = client.Publish(trace.ContextWithSpanContext(ctx, upstream), msg); err != nil {
 		t.Fatal(err)
 	}
 	select {
